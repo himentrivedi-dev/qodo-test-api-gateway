@@ -1,0 +1,25 @@
+import os
+import httpx
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+
+ORDERS_URL = os.getenv("ORDERS_URL", "http://localhost:8002")
+app = FastAPI(title="Qodo Demo API Gateway", version="1.0.0")
+
+class CheckoutRequest(BaseModel):
+    customer_id: str
+    product_id: str
+    quantity: int
+    amount: float
+
+@app.get("/health")
+def health():
+    return {"service": "api-gateway", "status": "ok"}
+
+@app.post("/checkout")
+async def checkout(payload: CheckoutRequest):
+    async with httpx.AsyncClient(timeout=5.0) as client:
+        response = await client.post(f"{ORDERS_URL}/orders", json=payload.model_dump())
+    if response.is_error:
+        raise HTTPException(status_code=response.status_code, detail=response.text)
+    return response.json()
