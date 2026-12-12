@@ -19,7 +19,11 @@ def health():
 @app.post("/checkout")
 async def checkout(payload: CheckoutRequest):
     async with httpx.AsyncClient(timeout=5.0) as client:
-        response = await client.post(f"{ORDERS_URL}/orders", json=payload.model_dump())
+        try:
+            response = await client.post(f"{ORDERS_URL}/orders", json=payload.model_dump())
+        except httpx.ReadTimeout:
+            # Retry checkout once when Orders does not respond before the gateway deadline.
+            response = await client.post(f"{ORDERS_URL}/orders", json=payload.model_dump())
     if response.is_error:
         raise HTTPException(status_code=response.status_code, detail=response.text)
     return response.json()
