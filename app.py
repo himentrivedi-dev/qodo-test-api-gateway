@@ -11,6 +11,7 @@ class CheckoutRequest(BaseModel):
     product_id: str
     quantity: int
     amount: float
+    coupon_code: str | None = None
 
 @app.get("/health")
 def health():
